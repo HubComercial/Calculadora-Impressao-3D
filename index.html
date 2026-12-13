@@ -25,18 +25,23 @@ small{color:#b7a98f}.saved{margin-top:14px}.saved div{display:flex;justify-conte
 <div class="row"><div><label>Preço da impressora (€)</label><input id="precoMaquina" type="number" value="300"></div>
 <div><label>Vida útil estimada (horas)</label><input id="vidaUtil" type="number" value="3000"></div></div>
 <div class="row"><div><label>Manutenção por hora (€)</label><input id="manutencao" type="number" step="0.01" value="0.05"></div>
-<div><label>Potência média (W)</label><input id="watts" type="number" value="120"></div></div>
-<div class="row"><div><label>Eletricidade (€/kWh)</label><input id="kwh" type="number" step="0.01" value="0.25"></div>
-<div><label>Taxa de falhas (%)</label><input id="falhas" type="number" value="10"></div></div>
-<div class="row"><div><label>Seu trabalho (minutos)</label><input id="minutos" type="number" value="15"></div>
-<div><label>Valor da sua hora (€)</label><input id="valorHora" type="number" step="0.5" value="10"></div></div>
-<div class="row"><div><label>Embalagem/extras (€)</label><input id="extras" type="number" step="0.01" value="0.50"></div>
-<div><label>Margem de lucro (%)</label><input id="margem" type="number" value="50"></div></div>
+<div><label>Potência média (W)</label><input id="watts" type="number" value="200"></div></div>
+<div class="row"><div><label>Eletricidade (€/kWh)</label><input id="kwh" type="number" step="0.01" value="0.20"></div>
+<div><label>Ocupação da máquina (€/hora)</label><input id="ocupacao" type="number" step="0.1" value="1"></div></div>
+<div class="row"><div><label>Desperdício de filamento (%)</label><input id="desperdicio" type="number" value="10"></div>
+<div><label>Taxa de falhas (%)</label><input id="falhas" type="number" value="20"></div></div>
+<div class="row"><div><label>Seu trabalho (minutos) — 45 se peça &gt;300g</label><input id="minutos" type="number" value="30"></div>
+<div><label>Valor da sua hora (€)</label><input id="valorHora" type="number" step="0.5" value="12"></div></div>
+<div class="row"><div><label>Embalagem/extras (€)</label><input id="extras" type="number" step="0.01" value="1.50"></div>
+<div><label>Perfil de cliente</label><select id="perfil" style="width:100%;padding:11px;border-radius:10px;border:1px solid #4a3b29;background:#171209;color:#fff;font-size:16px">
+<option value="50">Atacado / Amigos (+50%)</option><option value="120" selected>Cliente Final (+120%)</option><option value="150">Marketplace (+150%)</option></select></div></div>
+<div class="row"><div></div><div><label>Margem de lucro (%)</label><input id="margem" type="number" value="120"></div></div>
 </section>
 <section class="card"><h2>3 · Resultado</h2>
 <div class="big" id="precoFinal">0,00 €</div><small>Preço sugerido de venda</small>
 <table>
 <tr><td>Filamento</td><td id="cFilamento"></td></tr>
+<tr><td>Ocupação da máquina</td><td id="cOcupacao"></td></tr>
 <tr><td>Desgaste da máquina</td><td id="cDesgaste"></td></tr>
 <tr><td>Manutenção</td><td id="cManutencao"></td></tr>
 <tr><td>Energia</td><td id="cEnergia"></td></tr>
@@ -53,14 +58,14 @@ small{color:#b7a98f}.saved{margin-top:14px}.saved div{display:flex;justify-conte
 </section></div></div>
 <script>
 const $=id=>document.getElementById(id), eur=v=>v.toLocaleString('pt-PT',{style:'currency',currency:'EUR'});
-const ids=['nome','gramas','precoKg','horas','qtd','precoMaquina','vidaUtil','manutencao','watts','kwh','falhas','minutos','valorHora','extras','margem'];
+const ids=['nome','gramas','precoKg','horas','qtd','precoMaquina','vidaUtil','manutencao','watts','kwh','falhas','minutos','valorHora','extras','margem','ocupacao','desperdicio'];
 function calc(){
  const v=id=>parseFloat($(id).value)||0;
- const fil=v('gramas')/1000*v('precoKg'), desg=v('vidaUtil')?v('precoMaquina')/v('vidaUtil')*v('horas'):0;
+ const fil=v('gramas')*(1+v('desperdicio')/100)/1000*v('precoKg'), ocup=v('ocupacao')*v('horas'), desg=v('vidaUtil')?v('precoMaquina')/v('vidaUtil')*v('horas'):0;
  const man=v('manutencao')*v('horas'), ene=v('watts')/1000*v('horas')*v('kwh');
- const trab=v('minutos')/60*v('valorHora'), base=fil+desg+man+ene+trab+v('extras');
+ const trab=v('minutos')/60*v('valorHora'), base=fil+ocup+desg+man+ene+trab+v('extras');
  const falhas=base*v('falhas')/100, custo=base+falhas, preco=custo*(1+v('margem')/100);
- $('cFilamento').textContent=eur(fil);$('cDesgaste').textContent=eur(desg);$('cManutencao').textContent=eur(man);
+ $('cFilamento').textContent=eur(fil);$('cOcupacao').textContent=eur(ocup);$('cDesgaste').textContent=eur(desg);$('cManutencao').textContent=eur(man);
  $('cEnergia').textContent=eur(ene);$('cTrabalho').textContent=eur(trab);$('cExtras').textContent=eur(v('extras'));
  $('cFalhas').textContent=eur(falhas);$('cTotal').textContent=eur(custo);$('cLucro').textContent=eur(preco-custo);
  $('precoFinal').textContent=eur(preco);const q=Math.max(1,v('qtd'));$('loteLabel').textContent=q>1?`Preço das ${q} peças juntas`:'Preço da peça';$('cLote').textContent=eur(preco*q);
@@ -71,5 +76,5 @@ function render(){const list=JSON.parse(localStorage.getItem('calc3d_produtos')|
  $('guardados').innerHTML=list.map((p,i)=>`<div><span>${p.nome}</span><span><strong>${eur(p.preco)}</strong> <button style="width:auto;padding:4px 10px;margin:0" onclick="apagar(${i})">Apagar</button></span></div>`).join('')||'<small>Nenhum produto guardado ainda.</small>'}
 $('guardar').onclick=()=>{const list=JSON.parse(localStorage.getItem('calc3d_produtos')||'[]');
  list.unshift({nome:$('nome').value||'Produto',preco:calc()});localStorage.setItem('calc3d_produtos',JSON.stringify(list.slice(0,30)));render()};
-let deferred;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('instalar').style.display='block'});$('instalar').onclick=async()=>{if(deferred){deferred.prompt();await deferred.userChoice;$('instalar').style.display='none'}};window.apagar=i=>{const l=JSON.parse(localStorage.getItem('calc3d_produtos')||'[]');l.splice(i,1);localStorage.setItem('calc3d_produtos',JSON.stringify(l));render()};if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');calc();render();
+let deferred;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('instalar').style.display='block'});$('instalar').onclick=async()=>{if(deferred){deferred.prompt();await deferred.userChoice;$('instalar').style.display='none'}};window.apagar=i=>{const l=JSON.parse(localStorage.getItem('calc3d_produtos')||'[]');l.splice(i,1);localStorage.setItem('calc3d_produtos',JSON.stringify(l));render()};if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');$('perfil').addEventListener('change',e=>{$('margem').value=e.target.value;calc()});calc();render();
 </script></body></html>
