@@ -15,13 +15,13 @@ small{color:#b7a98f}.saved{margin-top:14px}.saved div{display:flex;justify-conte
 <h1>Calculadora de <span>Impressão 3D</span></h1>
 <p>Filamento + tempo + energia + desgaste da máquina + margem = preço sem prejuízo.</p>
 <div class="grid">
-<section class="card"><h2>Produto</h2>
-<label>Nome do produto</label><input id="nome" value="Produto 3D">
+<section class="card"><h2>1 · A peça</h2>
+<label>Nome do produto (ex.: suporte de telemóvel)</label><input id="nome" value="Produto 3D">
 <div class="row"><div><label>Filamento usado (g)</label><input id="gramas" type="number" value="80"></div>
 <div><label>Preço do rolo (€/kg)</label><input id="precoKg" type="number" step="0.01" value="20"></div></div>
 <div class="row"><div><label>Tempo de impressão (horas)</label><input id="horas" type="number" step="0.1" value="4"></div>
 <div><label>Quantidade de peças</label><input id="qtd" type="number" value="1"></div></div>
-<h2>Máquina e custos</h2>
+<h2>2 · A máquina e os custos</h2>
 <div class="row"><div><label>Preço da impressora (€)</label><input id="precoMaquina" type="number" value="300"></div>
 <div><label>Vida útil estimada (horas)</label><input id="vidaUtil" type="number" value="3000"></div></div>
 <div class="row"><div><label>Manutenção por hora (€)</label><input id="manutencao" type="number" step="0.01" value="0.05"></div>
@@ -33,7 +33,7 @@ small{color:#b7a98f}.saved{margin-top:14px}.saved div{display:flex;justify-conte
 <div class="row"><div><label>Embalagem/extras (€)</label><input id="extras" type="number" step="0.01" value="0.50"></div>
 <div><label>Margem de lucro (%)</label><input id="margem" type="number" value="50"></div></div>
 </section>
-<section class="card"><h2>Resultado por peça</h2>
+<section class="card"><h2>3 · Resultado</h2>
 <div class="big" id="precoFinal">0,00 €</div><small>Preço sugerido de venda</small>
 <table>
 <tr><td>Filamento</td><td id="cFilamento"></td></tr>
@@ -45,7 +45,7 @@ small{color:#b7a98f}.saved{margin-top:14px}.saved div{display:flex;justify-conte
 <tr><td>Reserva para falhas</td><td id="cFalhas"></td></tr>
 <tr><td><strong>Custo total</strong></td><td id="cTotal"></td></tr>
 <tr><td>Lucro incluído</td><td id="cLucro"></td></tr>
-<tr><td>Total do lote</td><td id="cLote"></td></tr>
+<tr><td id="loteLabel">Preço de todas as peças</td><td id="cLote"></td></tr>
 </table>
 <button id="guardar">Guardar este produto</button>
 <div class="saved" id="guardados"></div>
@@ -63,13 +63,13 @@ function calc(){
  $('cFilamento').textContent=eur(fil);$('cDesgaste').textContent=eur(desg);$('cManutencao').textContent=eur(man);
  $('cEnergia').textContent=eur(ene);$('cTrabalho').textContent=eur(trab);$('cExtras').textContent=eur(v('extras'));
  $('cFalhas').textContent=eur(falhas);$('cTotal').textContent=eur(custo);$('cLucro').textContent=eur(preco-custo);
- $('precoFinal').textContent=eur(preco);$('cLote').textContent=eur(preco*Math.max(1,v('qtd')));
+ $('precoFinal').textContent=eur(preco);const q=Math.max(1,v('qtd'));$('loteLabel').textContent=q>1?`Preço das ${q} peças juntas`:'Preço da peça';$('cLote').textContent=eur(preco*q);
  ids.forEach(id=>localStorage.setItem('calc3d_'+id,$(id).value)); return preco;
 }
 ids.forEach(id=>{const s=localStorage.getItem('calc3d_'+id);if(s!==null)$(id).value=s;$(id).addEventListener('input',calc)});
 function render(){const list=JSON.parse(localStorage.getItem('calc3d_produtos')||'[]');
- $('guardados').innerHTML=list.map((p,i)=>`<div><span>${p.nome}</span><strong>${eur(p.preco)}</strong></div>`).join('')||'<small>Nenhum produto guardado ainda.</small>'}
+ $('guardados').innerHTML=list.map((p,i)=>`<div><span>${p.nome}</span><span><strong>${eur(p.preco)}</strong> <button style="width:auto;padding:4px 10px;margin:0" onclick="apagar(${i})">Apagar</button></span></div>`).join('')||'<small>Nenhum produto guardado ainda.</small>'}
 $('guardar').onclick=()=>{const list=JSON.parse(localStorage.getItem('calc3d_produtos')||'[]');
  list.unshift({nome:$('nome').value||'Produto',preco:calc()});localStorage.setItem('calc3d_produtos',JSON.stringify(list.slice(0,30)));render()};
-calc();render();
+window.apagar=i=>{const l=JSON.parse(localStorage.getItem('calc3d_produtos')||'[]');l.splice(i,1);localStorage.setItem('calc3d_produtos',JSON.stringify(l));render()};calc();render();
 </script></body></html>
