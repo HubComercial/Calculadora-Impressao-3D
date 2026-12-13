@@ -1,6 +1,6 @@
 <!doctype html><html lang="pt"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Calculadora de Impressão 3D — Preço certo</title>
-<meta name="description" content="Calcule filamento, tempo, energia, desgaste da máquina e preço de venda dos seus produtos de impressão 3D.">
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#14100c"><link rel="apple-touch-icon" href="icon-192.png"><meta name="description" content="Calcule filamento, tempo, energia, desgaste da máquina e preço de venda dos seus produtos de impressão 3D.">
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:#14100c;color:#f0eadc}
 .wrap{max-width:980px;margin:auto;padding:24px}h1{font-size:clamp(28px,5vw,44px)}h1 span{color:#f5a600}
@@ -47,7 +47,7 @@ small{color:#b7a98f}.saved{margin-top:14px}.saved div{display:flex;justify-conte
 <tr><td>Lucro incluído</td><td id="cLucro"></td></tr>
 <tr><td id="loteLabel">Preço de todas as peças</td><td id="cLote"></td></tr>
 </table>
-<button id="guardar">Guardar este produto</button>
+<button id="instalar" style="display:none;background:#f0eadc">📲 Instalar a app no telemóvel</button><button id="guardar">Guardar este produto</button>
 <div class="saved" id="guardados"></div>
 <p><small>Desgaste = preço da impressora ÷ vida útil em horas × tempo de impressão. Ajuste os valores à sua realidade; ficam guardados neste navegador.</small></p>
 </section></div></div>
@@ -71,5 +71,5 @@ function render(){const list=JSON.parse(localStorage.getItem('calc3d_produtos')|
  $('guardados').innerHTML=list.map((p,i)=>`<div><span>${p.nome}</span><span><strong>${eur(p.preco)}</strong> <button style="width:auto;padding:4px 10px;margin:0" onclick="apagar(${i})">Apagar</button></span></div>`).join('')||'<small>Nenhum produto guardado ainda.</small>'}
 $('guardar').onclick=()=>{const list=JSON.parse(localStorage.getItem('calc3d_produtos')||'[]');
  list.unshift({nome:$('nome').value||'Produto',preco:calc()});localStorage.setItem('calc3d_produtos',JSON.stringify(list.slice(0,30)));render()};
-window.apagar=i=>{const l=JSON.parse(localStorage.getItem('calc3d_produtos')||'[]');l.splice(i,1);localStorage.setItem('calc3d_produtos',JSON.stringify(l));render()};calc();render();
+let deferred;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('instalar').style.display='block'});$('instalar').onclick=async()=>{if(deferred){deferred.prompt();await deferred.userChoice;$('instalar').style.display='none'}};window.apagar=i=>{const l=JSON.parse(localStorage.getItem('calc3d_produtos')||'[]');l.splice(i,1);localStorage.setItem('calc3d_produtos',JSON.stringify(l));render()};if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');calc();render();
 </script></body></html>
